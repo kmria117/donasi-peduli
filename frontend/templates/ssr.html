@@ -1,0 +1,8 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Program Aktif (SSR)</title><link rel="stylesheet" href="/static/app.css"></head>
+<body class="plain"><main class="wrap"><h1>Program Bantuan Aktif</h1>
+<p class="muted">Halaman SSR: data disusun server sebelum dikirim. Total terkumpul Rp {{ "{:,}".format(total).replace(",", ".") }}.</p>
+<div class="pgrid">{% for p in items %}<article class="pcard"><div class="pb"><span class="tag">{{ p.category }}</span><h4>{{ p.name }}</h4>
+<p class="muted sm">{{ p.location }}</p><div class="bar"><i style="width:{{ [p.pct,100]|min }}%"></i></div>
+<div class="row sm"><b>Rp {{ "{:,}".format(p.collected).replace(",", ".") }}</b><span class="muted">{{ p.pct }}% dari Rp {{ "{:,}".format(p.target).replace(",", ".") }}</span></div></div></article>
+{% else %}<p class="empty">Belum ada program aktif.</p>{% endfor %}</div></main></body></html>

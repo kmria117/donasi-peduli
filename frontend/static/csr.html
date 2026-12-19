@@ -1,0 +1,10 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Program Aktif (CSR)</title><link rel="stylesheet" href="/static/app.css"></head>
+<body class="plain"><main class="wrap"><h1>Program Bantuan Aktif</h1>
+<p class="muted">Halaman CSR: data diambil lewat API oleh JavaScript di browser.</p><div id="out" class="pgrid"><p class="muted">Memuat data...</p></div></main>
+<script>
+const rp=n=>'Rp '+Number(n).toLocaleString('id-ID'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('/api/programs?status=active').then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{
+ document.getElementById('out').innerHTML=l.length?l.map(p=>`<article class="pcard"><div class="pb"><span class="tag">${esc(p.category)}</span><h4>${esc(p.name)}</h4><p class="muted sm">${esc(p.location)}</p><div class="bar"><i style="width:${Math.min(p.pct,100)}%"></i></div><div class="row sm"><b>${rp(p.collected)}</b><span class="muted">${p.pct}% dari ${rp(p.target)}</span></div></div></article>`).join(''):'<p class="empty">Belum ada program aktif.</p>'
+}).catch(()=>document.getElementById('out').innerHTML='<p class="empty err">Data gagal dimuat. Muat ulang halaman untuk mencoba lagi.</p>');
+</script></body></html>

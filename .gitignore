@@ -1,0 +1,37 @@
+
+# Environment dan konfigurasi rahasia
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+.venv_lama/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Build
+dist/
+build/
+
+# Database lokal
+*.db
+*.sqlite
+*.sqlite3
+
+# Upload dan log
+uploads/*
+!uploads/.gitkeep
+logs/*.log
+
+# Editor dan sistem operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
