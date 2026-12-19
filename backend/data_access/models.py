@@ -69,10 +69,10 @@ class Distribution(Base):
     amount = Column(BigInteger, nullable=False)
     date = Column(Date, nullable=False)
     location = Column(String(120)); note = Column(Text)
-    distribution_type = Column(String(20), default="money")
+    distribution_type = Column(String(20), default="money", nullable=False)
     item_name = Column(String(120))
     quantity = Column(Integer)
-    status = Column(String(20), default="pending")
+    status = Column(String(20), default="pending", nullable=False)
     officer = Column(String(120))
     verified_at = Column(DateTime)
     program = relationship("Program"); recipient = relationship("Recipient")
@@ -92,3 +92,28 @@ class AuditLog(Base):
     detail = Column(Text); ip = Column(String(45))
     created_at = Column(DateTime, default=datetime.now)
     user = relationship("User")
+
+
+
+class FundTransfer(Base):
+    __tablename__ = "fund_transfers"
+
+    id = Column(Integer, primary_key=True)
+    source_program_id = Column(
+        Integer, ForeignKey("programs.id"), nullable=False
+    )
+    destination_program_id = Column(
+        Integer, ForeignKey("programs.id"), nullable=False
+    )
+    admin_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    amount = Column(BigInteger, nullable=False)
+    note = Column(Text)
+    created_at = Column(DateTime, default=datetime.now, nullable=False)
+
+    source_program = relationship(
+        "Program", foreign_keys=[source_program_id]
+    )
+    destination_program = relationship(
+        "Program", foreign_keys=[destination_program_id]
+    )
+    admin = relationship("User")

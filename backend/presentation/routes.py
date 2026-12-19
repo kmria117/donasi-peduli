@@ -54,15 +54,25 @@ def save_file(f: Optional[UploadFile]):
     return "/uploads/" + name
 
 # ---- Schemas ----
+
 class RegisterIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     email: str = Field(min_length=5, max_length=150)
     password: str = Field(min_length=8)
 
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        value = value.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+            raise ValueError("Format email tidak valid")
+        return value
+
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=5, max_length=150)
+    password: str = Field(min_length=1)
+
 
 
 class ProgramIn(BaseModel):
@@ -218,6 +228,29 @@ def program_status(id: int, status: Literal["active", "closed"], request: Reques
     p = get_or_404(db, Program, id); p.status = status
     svc.audit(db, a, f"program.{status}", p.name, ip(request)); db.commit()
     return svc.program_view(db, p)
+
+# ---- Alokasi Dana Antarprogram ----
+
+@router.post("/fund-transfers", status_code=201)
+def fund_transfer_create(
+    request: Request,
+    source_program_id: int = Form(..., gt=0),
+    destination_program_id: int = Form(..., gt=0),
+    amount: int = Form(..., gt=0),
+    note: str = Form(""),
+    a=Depends(admin_only),
+    db=Depends(get_db)
+):
+    return svc.create_fund_transfer(
+        db,
+        a,
+        source_program_id,
+        destination_program_id,
+        amount,
+        note,
+        ip(request)
+    )
+
 
 # ---- Donasi ----
 @router.post("/donations", status_code=201)

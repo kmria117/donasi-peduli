@@ -42,9 +42,18 @@ V.dashboard=async()=>{const d=await api('/dashboard');
  return head(`Halo, ${e(U.name)}`,'Dashboard donatur')+`<div class="stats" style="grid-template-columns:repeat(3,1fr)">${stat('Total donasi saya',rp(d.total),'hi')}${stat('Program didukung',d.supported)}${stat('Donasi terverifikasi',d.verified)}</div>
  <div class="panel" style="margin-bottom:20px"><h3>Donasi terbaru</h3>${d.recent.length?table(['Program','Nominal','Status'],d.recent.map(x=>`<tr><td>${e(x.program)}</td><td>${rp(x.amount)}</td><td>${badge(x.status)}</td></tr>`)):empty('Anda belum berdonasi','Pilih program aktif untuk memulai.')}</div>
  <div class="row" style="margin-bottom:12px"><h3>Program yang sedang aktif</h3><a href="#/programs">Lihat semua</a></div><div class="pgrid">${d.active.map(card).join('')}</div>`};
-V.programs=async()=>{const l=await api('/programs');
- return head('Program bantuan','Program',U.role==='admin'?'<button class="btn" onclick="programForm()">Tambah program</button>':'')+`<div class="pgrid">${l.length?l.map(card).join(''):empty('Belum ada program','Admin dapat menambahkan program baru.')}</div>`};
-V.program=async id=>{const p=await api('/programs/'+id),a=U.role==='admin',ok=p.status==='active';
+
+V.programs=async()=>{
+  const l=await api('/programs');
+  return head(
+    'Program bantuan',
+    'Program',
+    U.role==='admin'
+      ? '<button class="btn" onclick="fundTransferForm()">Alokasi Dana</button> <button class="btn" onclick="programForm()">Tambah program</button>'
+      : ''
+  )+
+  `<div class="pgrid">${l.length?l.map(card).join(''):empty('Belum ada program','Admin dapat menambahkan program baru.')}</div>`;
+};V.program=async id=>{const p=await api('/programs/'+id),a=U.role==='admin',ok=p.status==='active';
  return head(e(p.name),`<a href="#/programs">Program</a> / Detail`,a?`<button class="btn ghost" onclick='programForm(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Ubah</button> <button class="btn ${ok?'bad':''}" onclick="progStatus(${p.id},'${ok?'closed':'active'}')">${ok?'Tutup program':'Buka kembali'}</button>`:'')+
  `<div class="detail"><div><div class="hero" ${p.photo?`style="background-image:url('${e(p.photo)}')"`:''}></div>
  <div class="panel" style="margin-bottom:16px"><div class="row" style="justify-content:flex-start;margin-bottom:10px"><span class="tag">${e(p.category)}</span>${badge(p.status)}</div><dl class="kv"><dt>Lokasi</dt><dd>${e(p.location)}</dd><dt>Deskripsi</dt><dd>${e(p.description)}</dd><dt>Kebutuhan</dt><dd>${e(p.needs||'-')}</dd><dt>Periode</dt><dd>${fd(p.start_date)} – ${fd(p.deadline)}</dd></dl></div>
@@ -311,6 +320,68 @@ window.recForm = async r => {
 
 window.donateForm=(id,name)=>modal('Donasi untuk '+name,`${inp('Nominal (Rp)','amount','','number','required min=10000')}<label>Metode pembayaran</label><select name="method" onchange="this.form.amount.min=({transfer:10000,'e-wallet':1000,tunai:1000})[this.value]"><option value="transfer">Transfer manual</option><option value="e-wallet">E-wallet</option><option value="tunai">Tunai</option></select><label>Bukti pembayaran (JPG, PNG, PDF)</label><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required>`,async f=>{f.append('program_id',id);await api('/donations',{method:'POST',body:f});toast('Donasi terkirim. Menunggu verifikasi admin.');location.hash='#/donations'},'Kirim donasi');
 
+window.fundTransferForm = async () => {
+  const ps = await api('/programs');
+
+  const sources = ps.filter(p =>
+    Number(p.target_fulfillment || 0) > Number(p.target) &&
+    Number(p.balance) > 0
+  );
+
+  const destinations = ps.filter(p => p.status === 'active');
+
+  if (!sources.length) {
+    toast('Belum ada program dengan surplus dana.', 'bad');
+    return;
+  }
+
+  if (!destinations.length) {
+    toast('Belum ada program tujuan yang aktif.', 'bad');
+    return;
+  }
+
+  modal(
+    'Alokasi Dana Antarprogram',
+    `
+      <p class="muted sm">
+        Dana hanya boleh dialokasikan jika ketentuan donatur mengizinkan
+        pengalihan dana ke program lain.
+      </p>
+
+      <label>Program sumber (memiliki surplus)</label>
+      <select name="source_program_id" required>
+        ${sources.map(p => `
+          <option value="${p.id}">
+            ${e(p.name)} — saldo ${rp(p.balance)}
+          </option>
+        `).join('')}
+      </select>
+
+      <label>Program tujuan (harus aktif)</label>
+      <select name="destination_program_id" required>
+        ${destinations.map(p => `
+          <option value="${p.id}">
+            ${e(p.name)} — kebutuhan ${rp(p.remaining)}
+          </option>
+        `).join('')}
+      </select>
+
+      ${inp('Jumlah alokasi (Rp)', 'amount', '', 'number', 'required min=1')}
+      ${inp('Catatan alokasi', 'note', '', 'text')}
+    `,
+    async f => {
+      await api('/fund-transfers', {
+        method: 'POST',
+        body: f
+      });
+
+      toast('Alokasi dana berhasil disimpan.');
+      refresh();
+    },
+    'Alokasikan dana'
+  );
+};
+
 window.distForm = async () => {
   const [ps, rs] = await Promise.all([
     api('/programs'),
@@ -391,7 +462,7 @@ function loginView(){$('#app').innerHTML=`<div class="login"><div class="panel">
 <div class="tabs"><button class="on" data-m="login">Masuk</button><button data-m="register">Daftar donatur</button></div><form id="lf"><div id="nm" hidden>${inp('Nama lengkap','name','','text','minlength=3')}</div>${inp('Email','email','','email','required')}${inp('Password','password','','password','required minlength=6')}<button class="btn" style="width:100%;margin-top:18px">Masuk</button></form></div></div>`;
 let mode='login';document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));$('#nm').hidden=mode==='login';$('#lf .btn').textContent=mode==='login'?'Masuk':'Daftar'});
  $('#lf').onsubmit=async ev=>{ev.preventDefault();try{const d=await api('/auth/'+mode,{method:'POST',json:Object.fromEntries(new FormData(ev.target))});T=localStorage.t=d.token;U=d.user;localStorage.u=JSON.stringify(U);location.hash='#/dashboard';route()}catch(x){toast(x.message,'bad')}}}
-
+const wsHistory = [];
 function connectWS(){
   if(WS || !U) return;
 
@@ -411,6 +482,20 @@ function connectWS(){
 
   WS.onmessage = m => {
     const d = JSON.parse(m.data);
+    const history = $('#ws-history');
+    if (history) {
+    const item = document.createElement('li');
+    const time = document.createElement('span');
+
+    time.textContent = new Date(d.ts || Date.now()).toLocaleTimeString('id-ID');
+    item.append(time, ' ' + (d.message || 'Status client diperbarui'));
+
+    history.prepend(item);
+
+    while (history.children.length > 10) {
+        history.lastElementChild.remove();
+    }
+    }
 
     const o = $('#online');
     if(o) o.textContent = d.online + ' online';
@@ -444,7 +529,11 @@ const setWS = v => {
 };
 async function route(){if(!U)return loginView();const [,page='dashboard',id]=location.hash.split('?')[0].split('/'),nav=NAV[U.role];
  if(!$('.shell')){$('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><i></i>Donasi Peduli</div>${nav.map(([k,t])=>`<a href="#/${k}" data-k="${k}">${t}</a>`).join('')}</aside><div><header class="top"><button class="menu" onclick="$('.side').classList.toggle('open')">☰</button><span class="muted sm"><i class="dot" id="wsd"></i><span id="wst">Menghubungkan…</span> · <span id="online"></span>
-<span id="push-message" class="muted"></span></span><div class="who"><span class="sm"><b>${e(U.name)}</b> <span class="muted">${U.role==='admin'?'Admin':'Donatur'}</span></span><button class="btn ghost s" onclick="logout()">Keluar</button></div></header><main id="main"></main></div></div>`;connectWS()}
+<span id="push-message" class="muted"></span>
+<details id="ws-history-box">
+  <summary>Riwayat pesan</summary>
+  <ol id="ws-history"></ol>
+</details></span><div class="who"><span class="sm"><b>${e(U.name)}</b> <span class="muted">${U.role==='admin'?'Admin':'Donatur'}</span></span><button class="btn ghost s" onclick="logout()">Keluar</button></div></header><main id="main"></main></div></div>`;connectWS()}
  document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.dataset.k===(page==='program'?'programs':page)));$('.side').classList.remove('open');
  const adminOnly=['recipients','audit'];if(!V[page]||(adminOnly.includes(page)&&U.role!=='admin'))return location.hash='#/dashboard';
  $('#main').innerHTML='<p class="muted">Memuat data…</p>';try{$('#main').innerHTML=await V[page](id)}catch(x){$('#main').innerHTML=`<div class="panel">${empty('Data gagal dimuat',e(x.message))}</div>`}}

@@ -15,7 +15,6 @@ class AlternativeEvaluator(IAIEvaluator):
             notes="Evaluator alternatif berhasil."
         )
 
-
 def test_evaluator_dapat_diganti(monkeypatch):
     monkeypatch.setattr(svc, "as_dict", lambda recipient: {
         "name": "Penerima Uji",
@@ -47,3 +46,34 @@ def test_service_menggunakan_interface():
     service = svc.RecipientEvaluationService(AlternativeEvaluator())
 
     assert isinstance(service.evaluator, IAIEvaluator)
+
+
+import pytest
+from pydantic import ValidationError
+
+
+class InvalidEvaluator(IAIEvaluator):
+    def evaluate(self, data: dict):
+        return {
+            "grade": "Z",
+            "similarity_score": 1.5,
+            "notes": "Output tidak valid"
+        }
+
+
+
+def test_output_evaluator_tidak_valid_ditolak(monkeypatch):
+    monkeypatch.setattr(svc, "as_dict", lambda recipient: {
+        "name": "Penerima Uji",
+        "location": "Makassar",
+        "contact": "08123456789",
+        "need_type": "Pendidikan",
+        "note": "Membutuhkan bantuan"
+    })
+
+    service = svc.RecipientEvaluationService(InvalidEvaluator())
+    recipient = object()
+
+    with pytest.raises(ValidationError):
+        service.evaluate(recipient)
+
