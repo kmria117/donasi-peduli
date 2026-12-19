@@ -51,6 +51,19 @@ SEED_DEMO=1
 
 Akun demo hanya dibuat ketika tabel pengguna masih kosong. Untuk lingkungan produksi, gunakan `SEED_DEMO=0` atau hapus pengaturannya.
 
+## Audit Log
+
+Aplikasi memiliki mekanisme audit log untuk mencatat aktivitas request
+yang masuk ke sistem.
+
+Informasi yang dicatat meliputi:
+- IP address pengguna.
+- Endpoint yang diakses.
+- HTTP status code dari request.
+
+Pencatatan dilakukan melalui `ILogTracker` dengan implementasi
+`MemoryLogTracker` dan penyimpanan log ke database.
+
 ## Pengujian
 
 Jalankan dari folder backend:
