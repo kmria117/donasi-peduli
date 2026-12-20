@@ -470,7 +470,12 @@ function connectWS(){
   if(WS || !U) return;
 
   try {
-    WS = new WebSocket(`ws://${location.hostname}:3001`);
+     
+    const wsUrl = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+  ? "ws://localhost:3001"
+  : "wss://donasi-peduli-ws.kameriakame0.workers.dev";
+
+WS = new WebSocket(wsUrl);
   } catch {
     return;
   }
