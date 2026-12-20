@@ -43,7 +43,7 @@ class Donation(Base):
     program_id = Column(Integer, ForeignKey("programs.id"), nullable=False)
     amount = Column(BigInteger, nullable=False)
     method = Column(String(20), nullable=False)
-    proof = Column(String(255))
+    proof = Column(Text)    
     status = Column(String(12), default="pending", nullable=False)
     created_at = Column(DateTime, default=datetime.now)
     user = relationship("User"); program = relationship("Program")

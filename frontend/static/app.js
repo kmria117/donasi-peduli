@@ -30,7 +30,10 @@ const empty=(t,s='')=>`<div class="empty"><b>${t}</b><br>${s}</div>`;
 const stat=(l,v,c='')=>`<div class="stat ${c}"><span>${l}</span><b>${v}</b></div>`;
 const bars=r=>r.length?`<div class="legend"><span>■ <span style="color:var(--teal)">Terkumpul</span></span><span>■ <span style="color:var(--orange)">Disalurkan</span></span></div><div class="bars">${r.map(p=>{const m=Math.max(p.collected,1);return`<div><div class="lb row"><span>${e(p.name)}</span><span class="muted">${rp(p.collected)} / ${rp(p.distributed)}</span></div><div class="track"><i style="width:${p.collected/m*100}%;background:var(--teal)"></i></div><div class="track"><i style="width:${p.distributed/m*100}%;background:var(--orange)"></i></div></div>`}).join('')}</div>`:empty('Belum ada program');
 const card=p=>`<article class="pcard"><div class="ph" ${p.photo?`style="background-image:url('${e(p.photo)}')"`:''}></div><div class="pb"><div class="row"><span class="tag">${e(p.category)}</span>${badge(p.status)}</div><h4>${e(p.name)}</h4><p class="muted sm">${e(p.location)}</p><p class="sm">${e((p.description||'').slice(0,95))}${(p.description||'').length>95?'…':''}</p><div class="bar"><i style="width:${Math.min(p.pct,100)}%"></i></div><div class="row sm"><b>${rp(p.collected)}</b><span class="muted">${p.pct}% dari ${rp(p.target)}</span></div><a class="btn" href="#/program/${p.id}">Lihat detail</a></div></article>`;
-const proofLinks=l=>`<div class="proofs">${l.map((f,i)=>`<a href="${e(f)}" target="_blank">${f.endsWith('.pdf')?'Dokumen PDF':'Foto bukti'} ${i+1}</a>`).join('')}</div>`;
+const proofLinks = l => `<div class="proofs">${l.map((f,i) => {
+    const isPdf = f.startsWith('data:application/pdf') || f.toLowerCase().endsWith('.pdf');
+    return `<a href="${e(f)}" target="_blank" rel="noopener">${isPdf ? 'Dokumen PDF' : 'Foto bukti'} ${i+1}</a>`;
+}).join('')}</div>`;
 const table=(h,rows,msg='Belum ada data')=>rows.length?`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:`<div class="panel">${empty(msg)}</div>`;
 const head=(t,sub,act='')=>`<div class="head"><div><div class="crumb">${sub}</div><h1>${t}</h1></div><div>${act}</div></div>`;
 

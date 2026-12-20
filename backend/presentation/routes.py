@@ -1,3 +1,4 @@
+import base64
 import re
 import os, uuid
 from datetime import date, datetime, timedelta, timezone
@@ -44,15 +45,29 @@ def admin_only(u=Depends(current)):
 ip = lambda r: r.client.host if r.client else ""
 
 def save_file(f: Optional[UploadFile]):
-    if not f or not f.filename: return None
-    ext = Path(f.filename).suffix.lower()
-    if ext not in (".jpg", ".jpeg", ".png", ".pdf"): raise ValidationError("Format berkas harus JPG, PNG, atau PDF")
-    content = f.file.read()
-    if len(content) > 5 * 1024 * 1024: raise ValidationError("Ukuran berkas maksimal 5 MB")
-    name = uuid.uuid4().hex + ext
-    (UPLOADS / name).write_bytes(content)
-    return "/uploads/" + name
+    if not f or not f.filename:
+        return None
 
+    ext = Path(f.filename).suffix.lower()
+
+    mime_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".pdf": "application/pdf",
+    }
+
+    if ext not in mime_types:
+        raise ValidationError("Format berkas harus JPG, PNG, atau PDF")
+
+    content = f.file.read()
+
+    if len(content) > 3 * 1024 * 1024:
+        raise ValidationError("Ukuran berkas maksimal 3 MB")
+
+    encoded = base64.b64encode(content).decode("ascii")
+
+    return f"data:{mime_types[ext]};base64,{encoded}"
 # ---- Schemas ----
 
 class RegisterIn(BaseModel):
