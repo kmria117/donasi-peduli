@@ -191,8 +191,10 @@ def program_create(
         raise ValidationError("Batas waktu tidak boleh sebelum tanggal mulai")
 
     image = save_image(photo)
-
+    last_id = db.query(Program.id).order_by(Program.id.desc()).first()
+    next_id = (last_id[0] if last_id else 0) + 1
     p = Program(
+        id=next_id,
         name=name,
         category=category,
         location=location,
