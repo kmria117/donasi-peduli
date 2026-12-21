@@ -19,7 +19,7 @@ const badge = s => {
 function toast(m,t='ok'){const d=document.createElement('div');d.className='toast '+t;d.textContent=m;$('#toasts').append(d);setTimeout(()=>d.remove(),3800)}
 async function api(p,o={}){const h={};if(T)h.Authorization='Bearer '+T;if(o.json){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
  const r=await fetch('/api'+p,{...o,headers:h});const d=await r.json().catch(()=>({}));
- if(r.status===401&&T){logout();throw new Error(d.detail)}if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'Permintaan gagal');return d}
+ if(r.status===401&&T){logout();throw new Error(d.detail)}if(!r.ok)throw new Error(`HTTP ${r.status}: ${JSON.stringify(d.detail ?? d)}`);return d}
 function modal(title,body,submit,label='Simpan'){const m=document.createElement('div');m.className='overlay';
  m.innerHTML=`<form class="modal"><h3>${title}</h3>${body}<div class="actions"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn">${label}</button></div></form>`;
  document.body.append(m);m.querySelector('[data-x]').onclick=()=>m.remove();

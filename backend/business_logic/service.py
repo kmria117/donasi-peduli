@@ -159,8 +159,10 @@ def create_distribution(db, admin, data, proof_files, ip=""):
     data["status"] = "distributed"
     data["officer"] = admin.name
     data["verified_at"] = datetime.now()
+    last_id = db.query(Distribution.id).order_by(Distribution.id.desc()).first()
+    next_id = (last_id[0] if last_id else 0) + 1
 
-    x = Distribution(**data)
+    x = Distribution(id=next_id, **data)
     x.proofs = [DistributionProof(file=f) for f in proof_files]
 
     db.add(x)
