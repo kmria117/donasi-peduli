@@ -13,6 +13,7 @@ dependencies = [
     "python-multipart",
     "pyjwt",
     "jinja2",
+    "cloudinary",
 ]
 
 [tool.vercel]
