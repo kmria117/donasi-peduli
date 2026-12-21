@@ -58,11 +58,6 @@ app.mount(
     name="static"
 )
 
-app.mount(
-    "/uploads",
-    StaticFiles(directory=ROOT / "uploads"),
-    name="uploads"
-)
 
 templates = Jinja2Templates(directory=str(ROOT / "frontend/templates"))
 

@@ -22,6 +22,15 @@ if len(SECRET) < 32 or SECRET.lower().startswith(("ganti", "changeme", "dev-only
     raise RuntimeError("SECRET_KEY wajib diisi di environment/.env dengan nilai acak minimal 32 karakter dan bukan placeholder")
 JWT_EXPIRE_MINUTES = 480
 UPLOADS = Path(__file__).resolve().parents[2] / "uploads"
+import cloudinary
+import cloudinary.uploader
+
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True
+)
 evaluator_service = svc.RecipientEvaluationService(build_evaluator())
 
 def get_db():
@@ -398,8 +407,10 @@ def save_image(f: Optional[UploadFile]):
     if len(content) > 5 * 1024 * 1024:
         raise ValidationError("Ukuran foto maksimal 5 MB")
 
-    UPLOADS.mkdir(parents=True, exist_ok=True)
-    name = uuid.uuid4().hex + ext
-    (UPLOADS / name).write_bytes(content)
+    result = cloudinary.uploader.upload(
+        content,
+        folder="donasi-peduli/programs",
+        resource_type="image"
+    )
 
-    return "/uploads/" + name
+    return result["secure_url"]

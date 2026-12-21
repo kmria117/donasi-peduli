@@ -10,3 +10,5 @@ pyjwt
 jinja2
 pytest
 httpx
+
+cloudinary
