@@ -74,9 +74,13 @@ def save_file(f: Optional[UploadFile]):
     if len(content) > 3 * 1024 * 1024:
         raise ValidationError("Ukuran berkas maksimal 3 MB")
 
-    encoded = base64.b64encode(content).decode("ascii")
+    result = cloudinary.uploader.upload(
+        content,
+        folder="donasi-peduli/proofs",
+        resource_type="auto"
+    )
 
-    return f"data:{mime_types[ext]};base64,{encoded}"
+    return result["secure_url"]
 # ---- Schemas ----
 
 class RegisterIn(BaseModel):
