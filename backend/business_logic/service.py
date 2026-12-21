@@ -224,7 +224,11 @@ def create_fund_transfer(db, admin, source_id, destination_id, amount, note="", 
             f"Alokasi melebihi surplus. Maksimal Rp {transferable:,}"
         )
 
+        last_id = db.query(FundTransfer.id).order_by(FundTransfer.id.desc()).first()
+    next_id = (last_id[0] if last_id else 0) + 1
+
     transfer = FundTransfer(
+        id=next_id,
         source_program_id=source.id,
         destination_program_id=destination.id,
         admin_id=admin.id,
